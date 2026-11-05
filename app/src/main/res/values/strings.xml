@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">SwimTrack Mobile</string>
+    <string name="welcome_back">Welcome back</string><string name="login_explanation">Sign in with your invited athlete email.</string>
+    <string name="create_account">Create account</string><string name="signup_explanation">Use the email invited by your SwimTrack administrator.</string>
+    <string name="email">Email</string><string name="password">Password</string><string name="confirm_password">Confirm password</string>
+    <string name="remember_credentials">Remember credentials on this device</string><string name="sign_in">Sign in</string><string name="sign_up">Sign up</string>
+    <string name="need_account">Create an account</string><string name="back_to_login">Back to login</string><string name="sign_out">Sign out</string>
+    <string name="week_one_ready">Authentication is ready. Daily workflows arrive in Week 2.</string>
+</resources>

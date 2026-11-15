@@ -6,4 +6,11 @@
     <string name="remember_credentials">Remember credentials on this device</string><string name="sign_in">Sign in</string><string name="sign_up">Sign up</string>
     <string name="need_account">Create an account</string><string name="back_to_login">Back to login</string><string name="sign_out">Sign out</string>
     <string name="week_one_ready">Authentication is ready. Daily workflows arrive in Week 2.</string>
+    <string name="today">Today</string><string name="daily_wellness">Daily wellness</string><string name="completed">Completed</string><string name="pending">Pending</string>
+    <string name="no_practices">No scheduled swim or test sessions today.</string><string name="soreness">Soreness</string><string name="academic_stress">Academic stress</string>
+    <string name="nutrition">Nutrition quality</string><string name="sleep_hours">Sleep hours</string><string name="resting_hr">Resting heart rate</string>
+    <string name="rpe">Session RPE</string><string name="fatigue">Post-session fatigue</string><string name="stroke">Stroke</string><string name="time_25y">25-yard time (seconds)</string>
+    <string name="stroke_count">Stroke count</string><string name="kick_count">Kick count</string><string name="save">Save</string><string name="back">Back</string><string name="retry">Retry</string>
+    <string name="duplicate_title">Replace existing entry?</string><string name="duplicate_message">An entry already exists for this task. Replace it with these values?</string>
+    <string name="overwrite">Replace</string><string name="cancel">Cancel</string>
 </resources>

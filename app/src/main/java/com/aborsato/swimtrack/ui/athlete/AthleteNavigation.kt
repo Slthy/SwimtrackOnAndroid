@@ -23,12 +23,16 @@ import com.aborsato.swimtrack.data.*
 @Composable fun AthleteNavigation(viewModel: AthleteViewModel, signOut: () -> Unit) {
     val nav = rememberNavController(); val state by viewModel.state.collectAsStateWithLifecycle()
     NavHost(nav, startDestination = "today") {
-        composable("today") { TodayScreen(state, viewModel::refresh, { nav.navigate("wellness") }, { nav.navigate("session/$it") }, signOut) }
+        composable("today") { TodayScreen(state, viewModel::refresh, { nav.navigate("wellness") }, { nav.navigate("session/$it") }, { nav.navigate("progress") }, signOut) }
         composable("wellness") { WellnessScreen(state, { nav.popBackStack() }) { viewModel.saveWellness(it) { nav.popBackStack() } } }
         composable("session/{id}") { entry ->
             state.schedule.firstOrNull { it.id == entry.arguments?.getString("id") }?.let { occurrence ->
                 SessionScreen(state, occurrence, { nav.popBackStack() }) { viewModel.saveSession(it) { nav.popBackStack() } }
             }
+        }
+        composable("progress") {
+            LaunchedEffect(Unit) { viewModel.loadProgress() }
+            ProgressScreen(state, { nav.popBackStack() }, viewModel::loadProgress)
         }
     }
     if (state.duplicate != null) AlertDialog(
@@ -40,7 +44,7 @@ import com.aborsato.swimtrack.data.*
     )
 }
 
-@Composable private fun TodayScreen(state: AthleteUiState, refresh: () -> Unit, wellness: () -> Unit, session: (String) -> Unit, signOut: () -> Unit) {
+@Composable private fun TodayScreen(state: AthleteUiState, refresh: () -> Unit, wellness: () -> Unit, session: (String) -> Unit, progress: () -> Unit, signOut: () -> Unit) {
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.today)) }, actions = { TextButton(onClick = signOut) { Text(stringResource(R.string.sign_out)) } }) }) { padding ->
         Column(Modifier.padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(state.date, style = MaterialTheme.typography.titleMedium)
@@ -51,9 +55,34 @@ import com.aborsato.swimtrack.data.*
                 TaskCard(occurrence.label, state.logs.any { it.practiceOccurrenceId == occurrence.id }) { session(occurrence.id) }
             }
             if (!state.loading && state.schedule.isEmpty()) Text(stringResource(R.string.no_practices))
+            OutlinedButton(onClick = progress, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.progress)) }
         }
     }
 }
+
+@Composable private fun ProgressScreen(state: AthleteUiState, back: () -> Unit, retry: () -> Unit) {
+    FormScaffold(stringResource(R.string.progress), back, state.loading) {
+        state.error?.let { ErrorCard(it, retry) }
+        val progress = state.progress
+        if (!state.loading && progress == null && state.error == null) Text(stringResource(R.string.no_progress))
+        progress?.let { data ->
+            Text(stringResource(R.string.summary), style = MaterialTheme.typography.titleLarge)
+            ProgressCard(stringResource(R.string.days_tracked), data.summary.daysTracked.toString())
+            ProgressCard(stringResource(R.string.average_sleep), data.summary.avgSleepHours?.let { "%.1f h".format(it) } ?: "—")
+            ProgressCard(stringResource(R.string.average_soreness), data.summary.avgSoreness?.let { "%.1f".format(it) } ?: "—")
+            ProgressCard(stringResource(R.string.best_25y), data.summary.best25ySeconds?.let { "%.2f s".format(it) } ?: "—")
+            Text(stringResource(R.string.recent_effort), style = MaterialTheme.typography.titleMedium)
+            data.effort.takeLast(5).reversed().forEach { Text("${it.date} · ${it.sessionLabel}: RPE ${it.rpe ?: "—"}, fatigue ${it.fatigue ?: "—"}") }
+            Text(stringResource(R.string.swim_changes), style = MaterialTheme.typography.titleMedium)
+            data.swimChanges.takeLast(5).reversed().forEach { change -> Text("${change.weekStart} · ${change.stroke}: ${change.changeSeconds?.let { "%+.2f s".format(it) } ?: "—"}") }
+            Text(stringResource(R.string.reaction_history), style = MaterialTheme.typography.titleMedium)
+            if (state.reactions.isEmpty()) Text(stringResource(R.string.no_reactions))
+            state.reactions.take(5).forEach { Text("${it.activityDate}: ${(it.accuracy * 100).toInt()}% · ${it.medianCorrectReactionMs ?: "—"} ms") }
+        }
+    }
+}
+
+@Composable private fun ProgressCard(label: String, value: String) { Card(Modifier.fillMaxWidth()) { Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text(label); Text(value, style = MaterialTheme.typography.titleMedium) } } }
 
 @Composable private fun TaskCard(label: String, complete: Boolean, open: () -> Unit) {
     Card(onClick = open, modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) {

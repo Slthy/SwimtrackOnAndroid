@@ -21,4 +21,6 @@ class FakeAthleteRepository : AthleteRepository {
         entries += AthleteLog("log-${input.occurrence.id}", input.occurrence.logType, input.occurrence.activityDate, input.occurrence.id)
         return SaveResult.Saved
     }
+    override suspend fun progress() = Result.success(ProgressData(DashboardSummary(3, 7.8, 4.2, 11.54), emptyList(), emptyList(), emptyList()))
+    override suspend fun reactionHistory() = Result.success(emptyList<ReactionSession>())
 }

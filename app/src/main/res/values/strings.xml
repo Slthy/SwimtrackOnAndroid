@@ -13,4 +13,8 @@
     <string name="stroke_count">Stroke count</string><string name="kick_count">Kick count</string><string name="save">Save</string><string name="back">Back</string><string name="retry">Retry</string>
     <string name="duplicate_title">Replace existing entry?</string><string name="duplicate_message">An entry already exists for this task. Replace it with these values?</string>
     <string name="overwrite">Replace</string><string name="cancel">Cancel</string>
+    <string name="progress">Progress</string><string name="summary">Summary</string><string name="days_tracked">Days tracked</string><string name="average_sleep">Average sleep</string>
+    <string name="average_soreness">Average soreness</string><string name="best_25y">Best 25-yard time</string><string name="recent_effort">Recent session effort</string>
+    <string name="swim_changes">Like-for-like swim changes</string><string name="reaction_history">Reaction history</string><string name="no_reactions">No completed reaction rounds yet.</string>
+    <string name="no_progress">No progress data is available yet.</string>
 </resources>

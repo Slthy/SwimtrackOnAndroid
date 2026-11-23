@@ -7,7 +7,9 @@ import com.aborsato.swimtrack.auth.EncryptedDataStoreCredentials
 import com.aborsato.swimtrack.auth.FirebaseAuthRepository
 import com.aborsato.swimtrack.auth.RetrofitSignupClient
 import com.aborsato.swimtrack.data.AthleteRepository
-import com.aborsato.swimtrack.data.FakeAthleteRepository
+import com.aborsato.swimtrack.data.LiveAthleteRepository
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
 
 class SwimTrackApplication : Application() {
     lateinit var container: AppContainer
@@ -15,10 +17,14 @@ class SwimTrackApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        val firebaseAuth = if (FirebaseApp.getApps(this).isNotEmpty()) FirebaseAuth.getInstance() else null
         container = AppContainer(
             credentialsStore = EncryptedDataStoreCredentials(this),
             authRepository = FirebaseAuthRepository(this, RetrofitSignupClient(BuildConfig.SWIMTRACK_API_BASE_URL)),
-            athleteRepository = FakeAthleteRepository(),
+            athleteRepository = LiveAthleteRepository(
+                BuildConfig.SWIMTRACK_API_BASE_URL,
+                firebaseAuth,
+            ),
         )
     }
 }

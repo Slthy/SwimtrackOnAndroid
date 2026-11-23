@@ -17,6 +17,8 @@ data class AthleteUiState(
     val logs: List<AthleteLog> = emptyList(),
     val error: String? = null,
     val duplicate: PendingSave? = null,
+    val progress: ProgressData? = null,
+    val reactions: List<ReactionSession> = emptyList(),
 )
 sealed interface PendingSave { data class Wellness(val input: WellnessInput) : PendingSave; data class Session(val input: SessionInput) : PendingSave }
 
@@ -51,6 +53,16 @@ class AthleteViewModel(private val repository: AthleteRepository) : ViewModel() 
     }
     fun confirmOverwrite(done: () -> Unit) { state.value.duplicate?.let { save(it, true, done) } }
     fun dismissDuplicate() { mutableState.value = mutableState.value.copy(duplicate = null) }
+    fun loadProgress() = viewModelScope.launch {
+        mutableState.value = mutableState.value.copy(loading = true, error = null)
+        val progress = repository.progress(); val reactions = repository.reactionHistory()
+        mutableState.value = mutableState.value.copy(
+            loading = false,
+            progress = progress.getOrNull(),
+            reactions = reactions.getOrDefault(emptyList()),
+            error = progress.exceptionOrNull()?.message ?: reactions.exceptionOrNull()?.message,
+        )
+    }
     class Factory(private val repository: AthleteRepository) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST") override fun <T : ViewModel> create(modelClass: Class<T>): T = AthleteViewModel(repository) as T
     }

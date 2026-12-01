@@ -1,6 +1,5 @@
 package com.aborsato.swimtrack.auth
 
-import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -24,15 +23,14 @@ class AuthViewModel(private val repository: AuthRepository, private val credenti
         viewModelScope.launch { credentialsStore.credentials.collect { mutableState.value = mutableState.value.copy(remembered = it) } }
         viewModelScope.launch { repository.users.collect { mutableState.value = mutableState.value.copy(checkingSession = false, user = it, loading = false) } }
     }
-    fun login(email: String, password: String, remember: Boolean) = authenticate(email, password, remember, false)
-    fun signup(email: String, password: String, remember: Boolean) = authenticate(email, password, remember, true)
-    private fun authenticate(email: String, password: String, remember: Boolean, signup: Boolean) {
-        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) { mutableState.value = mutableState.value.copy(error = "Enter a valid email address."); return }
-        if (password.length < 8) { mutableState.value = mutableState.value.copy(error = "Password must contain at least 8 characters."); return }
+    fun login(username: String, password: String, remember: Boolean) {
+        val normalized = username.trim().lowercase()
+        if (!normalized.matches(Regex("[a-z0-9.-]{3,80}"))) { mutableState.value = mutableState.value.copy(error = "Enter your SwimTrack username."); return }
+        if (password.length !in 6..64) { mutableState.value = mutableState.value.copy(error = "Enter your SwimTrack password."); return }
         viewModelScope.launch {
             mutableState.value = mutableState.value.copy(loading = true, error = null)
-            val result = if (signup) repository.signup(email, password) else repository.login(email, password)
-            if (result is AuthResult.Success) credentialsStore.save(email, password, remember)
+            val result = repository.login(normalized, password)
+            if (result is AuthResult.Success) credentialsStore.save(normalized, password, remember)
             mutableState.value = mutableState.value.copy(loading = false, error = (result as? AuthResult.Failure)?.message)
         }
     }

@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">SwimTrack Mobile</string>
+    <string name="welcome_back">Bentornato</string><string name="login_explanation">Accedi con il nome utente e la password SwimTrack esistenti.</string>
+    <string name="create_account">Crea account</string><string name="signup_explanation">Usa l’email invitata dall’amministratore SwimTrack.</string>
+    <string name="email">Email</string><string name="username">Nome utente</string><string name="password">Password</string><string name="confirm_password">Conferma password</string>
+    <string name="remember_credentials">Ricorda le credenziali su questo dispositivo</string><string name="remember_credentials_description">Ricorda le credenziali</string><string name="sign_in">Accedi</string><string name="sign_up">Registrati</string>
+    <string name="need_account">Crea un account</string><string name="back_to_login">Torna all’accesso</string><string name="sign_out">Esci</string>
+    <string name="week_one_ready">L’autenticazione è pronta.</string><string name="today">Oggi</string><string name="daily_wellness">Benessere quotidiano</string>
+    <string name="completed">Completato</string><string name="pending">Da completare</string><string name="no_practices">Nessun allenamento di nuoto o test programmato oggi.</string>
+    <string name="soreness">Indolenzimento</string><string name="academic_stress">Stress accademico</string><string name="nutrition">Qualità dell’alimentazione</string>
+    <string name="sleep_hours">Ore di sonno</string><string name="resting_hr">Frequenza cardiaca a riposo</string><string name="rpe">RPE della sessione</string><string name="fatigue">Fatica post-sessione</string>
+    <string name="stroke">Stile</string><string name="time_25y">Tempo 25 yard (secondi)</string><string name="stroke_count">Numero di bracciate</string><string name="kick_count">Numero di gambate</string>
+    <string name="save">Salva</string><string name="back">Indietro</string><string name="retry">Riprova</string><string name="duplicate_title">Sostituire la voce esistente?</string>
+    <string name="duplicate_message">Esiste già una voce per questa attività. Sostituirla?</string><string name="overwrite">Sostituisci</string><string name="cancel">Annulla</string>
+    <string name="progress">Progressi</string><string name="summary">Riepilogo</string><string name="days_tracked">Giorni registrati</string><string name="average_sleep">Sonno medio</string>
+    <string name="average_soreness">Indolenzimento medio</string><string name="best_25y">Miglior tempo 25 yard</string><string name="recent_effort">Sforzo recente</string>
+    <string name="swim_changes">Variazioni dei test comparabili</string><string name="reaction_history">Cronologia reazione</string><string name="no_reactions">Nessun round completato.</string>
+    <string name="no_progress">Nessun dato sui progressi disponibile.</string><string name="reaction_training">Allenamento di reazione</string>
+    <string name="reaction_safety">Siediti, tieni il telefono saldamente in verticale e mantieni la posizione neutra fino al segnale.</string>
+    <string name="reaction_ready">Pronto per un round di 20 prove.</string><string name="calibrating">Calibrazione della posizione neutra…</string><string name="wait_for_cue">Prova %1$d di 20: attendi…</string>
+    <string name="tilt_now">Inclina ora</string><string name="tilt_left">Inclina a sinistra</string><string name="tilt_right">Inclina a destra</string><string name="round_complete">Round completato</string>
+    <string name="round_error">Impossibile continuare il round.</string><string name="reaction_score">Mediana corretta: %1$s ms\nPrecisione: %2$d%%\nErrori: %3$d</string>
+    <string name="start_round">Avvia round</string><string name="play_again">Gioca ancora</string>
+</resources>

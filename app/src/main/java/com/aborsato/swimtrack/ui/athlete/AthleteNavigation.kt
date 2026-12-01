@@ -12,6 +12,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -19,11 +21,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.aborsato.swimtrack.R
 import com.aborsato.swimtrack.data.*
+import com.aborsato.swimtrack.reaction.AccelerometerSource
+import com.aborsato.swimtrack.reaction.ReactionViewModel
+import com.aborsato.swimtrack.ui.reaction.ReactionScreen
 
-@Composable fun AthleteNavigation(viewModel: AthleteViewModel, signOut: () -> Unit) {
+@Composable fun AthleteNavigation(viewModel: AthleteViewModel, repository: AthleteRepository, accelerometer: AccelerometerSource, signOut: () -> Unit) {
     val nav = rememberNavController(); val state by viewModel.state.collectAsStateWithLifecycle()
     NavHost(nav, startDestination = "today") {
-        composable("today") { TodayScreen(state, viewModel::refresh, { nav.navigate("wellness") }, { nav.navigate("session/$it") }, { nav.navigate("progress") }, signOut) }
+        composable("today") { TodayScreen(state, viewModel::refresh, { nav.navigate("wellness") }, { nav.navigate("session/$it") }, { nav.navigate("progress") }, { nav.navigate("reaction") }, signOut) }
         composable("wellness") { WellnessScreen(state, { nav.popBackStack() }) { viewModel.saveWellness(it) { nav.popBackStack() } } }
         composable("session/{id}") { entry ->
             state.schedule.firstOrNull { it.id == entry.arguments?.getString("id") }?.let { occurrence ->
@@ -33,6 +38,10 @@ import com.aborsato.swimtrack.data.*
         composable("progress") {
             LaunchedEffect(Unit) { viewModel.loadProgress() }
             ProgressScreen(state, { nav.popBackStack() }, viewModel::loadProgress)
+        }
+        composable("reaction") {
+            val reaction: ReactionViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = ReactionViewModel.Factory(accelerometer, repository))
+            ReactionScreen(reaction) { nav.popBackStack() }
         }
     }
     if (state.duplicate != null) AlertDialog(
@@ -44,7 +53,7 @@ import com.aborsato.swimtrack.data.*
     )
 }
 
-@Composable private fun TodayScreen(state: AthleteUiState, refresh: () -> Unit, wellness: () -> Unit, session: (String) -> Unit, progress: () -> Unit, signOut: () -> Unit) {
+@Composable private fun TodayScreen(state: AthleteUiState, refresh: () -> Unit, wellness: () -> Unit, session: (String) -> Unit, progress: () -> Unit, reaction: () -> Unit, signOut: () -> Unit) {
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.today)) }, actions = { TextButton(onClick = signOut) { Text(stringResource(R.string.sign_out)) } }) }) { padding ->
         Column(Modifier.padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(state.date, style = MaterialTheme.typography.titleMedium)
@@ -56,6 +65,7 @@ import com.aborsato.swimtrack.data.*
             }
             if (!state.loading && state.schedule.isEmpty()) Text(stringResource(R.string.no_practices))
             OutlinedButton(onClick = progress, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.progress)) }
+            Button(onClick = reaction, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.reaction_training)) }
         }
     }
 }
@@ -85,9 +95,10 @@ import com.aborsato.swimtrack.data.*
 @Composable private fun ProgressCard(label: String, value: String) { Card(Modifier.fillMaxWidth()) { Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text(label); Text(value, style = MaterialTheme.typography.titleMedium) } } }
 
 @Composable private fun TaskCard(label: String, complete: Boolean, open: () -> Unit) {
-    Card(onClick = open, modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) {
+    val status = stringResource(if (complete) R.string.completed else R.string.pending)
+    Card(onClick = open, modifier = Modifier.fillMaxWidth().semantics { stateDescription = status }) { Column(Modifier.padding(16.dp)) {
         Text(label, style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(if (complete) R.string.completed else R.string.pending), color = if (complete) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(status, color = if (complete) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant)
     } }
 }
 

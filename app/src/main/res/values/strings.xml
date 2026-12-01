@@ -1,9 +1,9 @@
 <resources>
     <string name="app_name">SwimTrack Mobile</string>
-    <string name="welcome_back">Welcome back</string><string name="login_explanation">Sign in with your invited athlete email.</string>
+    <string name="welcome_back">Welcome back</string><string name="login_explanation">Sign in with your existing SwimTrack username and password.</string>
     <string name="create_account">Create account</string><string name="signup_explanation">Use the email invited by your SwimTrack administrator.</string>
-    <string name="email">Email</string><string name="password">Password</string><string name="confirm_password">Confirm password</string>
-    <string name="remember_credentials">Remember credentials on this device</string><string name="sign_in">Sign in</string><string name="sign_up">Sign up</string>
+    <string name="email">Email</string><string name="username">Username</string><string name="password">Password</string><string name="confirm_password">Confirm password</string>
+    <string name="remember_credentials">Remember credentials on this device</string><string name="remember_credentials_description">Remember credentials</string><string name="sign_in">Sign in</string><string name="sign_up">Sign up</string>
     <string name="need_account">Create an account</string><string name="back_to_login">Back to login</string><string name="sign_out">Sign out</string>
     <string name="week_one_ready">Authentication is ready. Daily workflows arrive in Week 2.</string>
     <string name="today">Today</string><string name="daily_wellness">Daily wellness</string><string name="completed">Completed</string><string name="pending">Pending</string>
@@ -17,4 +17,9 @@
     <string name="average_soreness">Average soreness</string><string name="best_25y">Best 25-yard time</string><string name="recent_effort">Recent session effort</string>
     <string name="swim_changes">Like-for-like swim changes</string><string name="reaction_history">Reaction history</string><string name="no_reactions">No completed reaction rounds yet.</string>
     <string name="no_progress">No progress data is available yet.</string>
+    <string name="reaction_training">Reaction training</string><string name="reaction_safety">Sit down, hold the phone securely in portrait orientation, and keep a neutral position until the cue appears.</string>
+    <string name="reaction_ready">Ready for a 20-trial round.</string><string name="calibrating">Calibrating neutral position…</string><string name="wait_for_cue">Trial %1$d of 20: wait…</string>
+    <string name="tilt_now">Tilt now</string><string name="tilt_left">Tilt left</string><string name="tilt_right">Tilt right</string><string name="round_complete">Round complete</string>
+    <string name="round_error">The round could not continue.</string><string name="reaction_score">Median correct: %1$s ms\nAccuracy: %2$d%%\nIncorrect: %3$d</string>
+    <string name="start_round">Start round</string><string name="play_again">Play again</string>
 </resources>

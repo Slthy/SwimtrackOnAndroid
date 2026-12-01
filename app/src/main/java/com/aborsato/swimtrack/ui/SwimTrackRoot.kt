@@ -12,8 +12,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aborsato.swimtrack.AppContainer
 import com.aborsato.swimtrack.auth.AuthViewModel
 import com.aborsato.swimtrack.ui.auth.AuthNavigation
-import com.aborsato.swimtrack.ui.athlete.AthleteNavigation
-import com.aborsato.swimtrack.ui.athlete.AthleteViewModel
+import com.aborsato.swimtrack.ui.app.AdaptiveSwimTrackApp
+import com.aborsato.swimtrack.ui.app.AppViewModel
 
 @Composable fun SwimTrackRoot(container: AppContainer) {
     val auth: AuthViewModel = viewModel(factory = AuthViewModel.Factory(container.authRepository, container.credentialsStore))
@@ -22,8 +22,8 @@ import com.aborsato.swimtrack.ui.athlete.AthleteViewModel
         state.checkingSession -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         state.user == null -> AuthNavigation(state, auth)
         else -> {
-            val athlete: AthleteViewModel = viewModel(factory = AthleteViewModel.Factory(container.athleteRepository))
-            AthleteNavigation(athlete, auth::signOut)
+            val app: AppViewModel = viewModel(factory = AppViewModel.Factory(container.athleteRepository))
+            AdaptiveSwimTrackApp(app, container.athleteRepository, container.accelerometer, auth::signOut)
         }
     }
 }

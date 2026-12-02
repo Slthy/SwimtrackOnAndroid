@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -27,8 +28,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.annotation.StringRes
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.aborsato.swimtrack.R
 import com.aborsato.swimtrack.data.*
 import com.aborsato.swimtrack.reaction.AccelerometerSource
 import com.aborsato.swimtrack.reaction.ReactionViewModel
@@ -49,17 +52,21 @@ private val PaleGold = Color(0xFFFFFAF0)
 private val Ink = Color(0xFF0A304A)
 private val Muted = Color(0xFF607181)
 
-private data class Destination(val key: String, val label: String, val short: String)
+private data class Destination(val key: String, @StringRes val label: Int, val short: String)
 
 private val athleteDestinations = listOf(
-    Destination("home", "Home", "H"),
-    Destination("trends", "Trends", "T"),
-    Destination("history", "History", "R"),
+    Destination("home", R.string.nav_home, "H"),
+    Destination("lifts", R.string.nav_lifts, "L"),
+    Destination("trends", R.string.nav_trends, "T"),
+    Destination("history", R.string.nav_history, "R"),
+    Destination("profile", R.string.nav_profile, "P"),
 )
 private val staffDestinations = listOf(
-    Destination("overview", "Overview", "O"),
-    Destination("entries", "Entries", "E"),
-    Destination("schedule", "Schedule", "S"),
+    Destination("overview", R.string.nav_overview, "O"),
+    Destination("athletes", R.string.nav_athletes, "A"),
+    Destination("entries", R.string.nav_entries, "E"),
+    Destination("schedule", R.string.nav_schedule, "S"),
+    Destination("exercises", R.string.nav_exercises, "X"),
 )
 
 @Composable
@@ -100,7 +107,7 @@ fun AdaptiveSwimTrackApp(
 private fun TabletSidebar(items: List<Destination>, selected: String, select: (String) -> Unit, profile: AppProfile?, signOut: () -> Unit) {
     Column(Modifier.width(248.dp).fillMaxHeight().background(DeepNavy).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("SWIMTRACK", color = Color.White, fontWeight = FontWeight.Black, letterSpacing = 2.sp, fontSize = 20.sp)
-        Text(if (profile?.role == "athlete") "ATHLETE PERFORMANCE" else "COACH PERFORMANCE", color = Aqua, fontSize = 10.sp, letterSpacing = 1.5.sp)
+        Text(stringResource(if (profile?.role == "athlete") R.string.athlete_performance else R.string.coach_performance).uppercase(), color = Aqua, fontSize = 10.sp, letterSpacing = 1.5.sp)
         Spacer(Modifier.height(22.dp))
         items.forEach { item ->
             val active = selected == item.key
@@ -110,21 +117,21 @@ private fun TabletSidebar(items: List<Destination>, selected: String, select: (S
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(item.short, color = if (active) Color.White else Aqua, fontWeight = FontWeight.Bold)
-                Text(item.label, color = Color.White, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
+                Text(stringResource(item.label), color = Color.White, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
             }
         }
         Spacer(Modifier.weight(1f))
         Text(profile?.displayName ?: "SwimTrack", color = Color.White, fontWeight = FontWeight.Bold)
         Text(profile?.username ?: "", color = Color(0xFF9EB3BE), fontSize = 12.sp)
-        TextButton(onClick = signOut) { Text("Sign out", color = Aqua) }
+        TextButton(onClick = signOut) { Text(stringResource(R.string.sign_out), color = Aqua) }
     }
 }
 
 @Composable
 private fun MobileHeader(profile: AppProfile?, signOut: () -> Unit) {
     TopAppBar(
-        title = { Column { Text("SwimTrack", fontWeight = FontWeight.Black, color = Ink); Text(profile?.displayName ?: "Performance", fontSize = 11.sp, color = Muted) } },
-        actions = { TextButton(onClick = signOut) { Text("Sign out") } },
+        title = { Column { Text("SwimTrack", fontWeight = FontWeight.Black, color = Ink); Text(profile?.displayName ?: stringResource(R.string.performance), fontSize = 11.sp, color = Muted) } },
+        actions = { TextButton(onClick = signOut) { Text(stringResource(R.string.sign_out)) } },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White),
     )
 }
@@ -137,7 +144,7 @@ private fun MobileNavigation(items: List<Destination>, selected: String, select:
                 selected = selected == item.key,
                 onClick = { select(item.key) },
                 icon = { Text(item.short, fontWeight = FontWeight.Black) },
-                label = { Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 10.sp) },
+                label = { Text(stringResource(item.label), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 10.sp) },
                 colors = NavigationBarItemDefaults.colors(selectedIconColor = Color.White, selectedTextColor = Color.White, indicatorColor = Teal, unselectedIconColor = Aqua, unselectedTextColor = Color(0xFFB6C7CE)),
             )
         }
@@ -162,8 +169,8 @@ private fun AppBody(modifier: Modifier, state: AppUiState, destination: String, 
             destination == "exercises" -> CoachExercises(state, viewModel)
         }
         if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter), color = Teal)
-        state.error?.let { message -> Snackbar(Modifier.align(Alignment.BottomCenter).padding(16.dp), action = { TextButton(onClick = viewModel::dismissMessage) { Text("Dismiss") } }) { Text(message.take(240)) } }
-        state.notice?.let { message -> Snackbar(Modifier.align(Alignment.BottomCenter).padding(16.dp), action = { TextButton(onClick = viewModel::dismissMessage) { Text("OK") } }) { Text(message) } }
+        state.error?.let { message -> Snackbar(Modifier.align(Alignment.BottomCenter).padding(16.dp), action = { TextButton(onClick = viewModel::dismissMessage) { Text(stringResource(R.string.dismiss)) } }) { Text(message.take(240)) } }
+        state.notice?.let { message -> Snackbar(Modifier.align(Alignment.BottomCenter).padding(16.dp), action = { TextButton(onClick = viewModel::dismissMessage) { Text(stringResource(R.string.ok)) } }) { Text(message) } }
     }
 }
 
@@ -171,10 +178,10 @@ private fun AppBody(modifier: Modifier, state: AppUiState, destination: String, 
 
 @Composable private fun FullError(message: String, retry: () -> Unit, signOut: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("SwimTrack could not open", style = MaterialTheme.typography.headlineSmall, color = Ink)
+        Text(stringResource(R.string.app_open_error), style = MaterialTheme.typography.headlineSmall, color = Ink)
         Text(message, Modifier.padding(vertical = 16.dp), color = Muted)
-        Button(onClick = retry) { Text("Try again") }
-        TextButton(onClick = signOut) { Text("Sign out") }
+        Button(onClick = retry) { Text(stringResource(R.string.try_again)) }
+        TextButton(onClick = signOut) { Text(stringResource(R.string.sign_out)) }
     }
 }
 
@@ -193,20 +200,46 @@ private fun Page(title: String, eyebrow: String, subtitle: String, content: @Com
 private fun AthleteHome(state: AppUiState, viewModel: AppViewModel, openReaction: () -> Unit) {
     var wellness by remember { mutableStateOf(false) }
     var session by remember { mutableStateOf<PracticeOccurrence?>(null) }
-    Page("Today", "Athlete dashboard", "Your schedule, recovery check-in, and recent performance in one place.") {
+    var duplicateWellness by remember { mutableStateOf<WellnessInput?>(null) }
+    var duplicateSession by remember { mutableStateOf<SessionInput?>(null) }
+    Page(stringResource(R.string.today), stringResource(R.string.athlete_dashboard), stringResource(R.string.today_subtitle)) {
         DateRail(state.selectedDate, viewModel::selectDate)
         val todayLogs = state.logs.filter { it.activityDate == state.selectedDate }
-        SectionTitle("Today’s tasks")
-        TaskCard("Daily wellness", todayLogs.any { it.logType == "wellness" }, "Recovery, sleep, and readiness") { wellness = true }
+        SectionTitle(stringResource(R.string.todays_tasks))
+        TaskCard(stringResource(R.string.daily_wellness), todayLogs.any { it.logType == "wellness" }, stringResource(R.string.wellness_detail)) { wellness = true }
         state.schedule.filter { it.activityDate == state.selectedDate && it.sessionKind != "lift" }.forEach { occurrence ->
             TaskCard(occurrence.label, todayLogs.any { it.practiceOccurrenceId == occurrence.id }, formatTime(occurrence.startsAt)) { session = occurrence }
         }
-        if (state.schedule.none { it.activityDate == state.selectedDate && it.sessionKind != "lift" }) EmptyCard("No swim or test sessions are scheduled for this day.")
-        SectionTitle("Recent performance")
+        if (state.schedule.none { it.activityDate == state.selectedDate && it.sessionKind != "lift" }) EmptyCard(stringResource(R.string.no_practices))
+        SectionTitle(stringResource(R.string.recent_performance))
         SummaryGrid(state.progress)
+        OutlinedButton(openReaction, Modifier.fillMaxWidth()) { Text(stringResource(R.string.reaction_20_trials)) }
     }
-    if (wellness) WellnessDialog(state.selectedDate, { wellness = false }) { viewModel.saveWellness(it) { wellness = false } }
-    session?.let { occurrence -> SessionDialog(occurrence, { session = null }) { viewModel.saveSession(it) { session = null } } }
+    if (wellness) WellnessDialog(state.selectedDate, { wellness = false }) { input ->
+        viewModel.saveWellness(input, done = { wellness = false }, duplicate = { duplicateWellness = input })
+    }
+    session?.let { occurrence -> SessionDialog(occurrence, { session = null }) { input ->
+        viewModel.saveSession(input, done = { session = null }, duplicate = { duplicateSession = input })
+    } }
+    duplicateWellness?.let { input -> DuplicateDialog(
+        dismiss = { duplicateWellness = null },
+        replace = { duplicateWellness = null; viewModel.saveWellness(input, overwrite = true, done = { wellness = false }) },
+    ) }
+    duplicateSession?.let { input -> DuplicateDialog(
+        dismiss = { duplicateSession = null },
+        replace = { duplicateSession = null; viewModel.saveSession(input, overwrite = true, done = { session = null }) },
+    ) }
+}
+
+@Composable
+private fun DuplicateDialog(dismiss: () -> Unit, replace: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = { Text(stringResource(R.string.duplicate_title)) },
+        text = { Text(stringResource(R.string.duplicate_message)) },
+        confirmButton = { Button(replace) { Text(stringResource(R.string.overwrite)) } },
+        dismissButton = { TextButton(dismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 @Composable
@@ -236,7 +269,7 @@ private fun TaskCard(title: String, completed: Boolean, detail: String, click: (
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(12.dp).background(if (completed) Teal else Color(0xFFD9E0E4), RoundedCornerShape(6.dp)))
             Column(Modifier.weight(1f)) { Text(title, fontWeight = FontWeight.Bold, color = Ink); Text(detail, color = Muted, fontSize = 12.sp) }
-            Text(if (completed) "COMPLETED" else "OPEN", color = if (completed) Teal else Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(if (completed) R.string.completed else R.string.open).uppercase(), color = if (completed) Teal else Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -246,10 +279,10 @@ private fun TaskCard(title: String, completed: Boolean, detail: String, click: (
 @Composable
 private fun SummaryGrid(progress: ProgressData?) {
     val items = listOf(
-        "Days tracked" to (progress?.summary?.daysTracked?.toString() ?: "—"),
-        "Average sleep" to (progress?.summary?.avgSleepHours?.let { "%.1f h".format(it) } ?: "—"),
-        "Average soreness" to (progress?.summary?.avgSoreness?.let { "%.1f".format(it) } ?: "—"),
-        "Best 25y" to (progress?.summary?.best25ySeconds?.let { "%.2f s".format(it) } ?: "—"),
+        stringResource(R.string.days_tracked) to (progress?.summary?.daysTracked?.toString() ?: "—"),
+        stringResource(R.string.average_sleep) to (progress?.summary?.avgSleepHours?.let { "%.1f h".format(it) } ?: "—"),
+        stringResource(R.string.average_soreness) to (progress?.summary?.avgSoreness?.let { "%.1f".format(it) } ?: "—"),
+        stringResource(R.string.best_25y) to (progress?.summary?.best25ySeconds?.let { "%.2f s".format(it) } ?: "—"),
     )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items.chunked(2).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.forEach { (label, value) -> MetricCard(label, value, Modifier.weight(1f)) } } }
@@ -263,16 +296,16 @@ private fun AthleteLifts(state: AppUiState, viewModel: AppViewModel) {
     var logging by remember { mutableStateOf<PracticeOccurrence?>(null) }
     val range = weekRange(state.selectedDate)
     val lifts = state.schedule.filter { it.sessionKind == "lift" && it.activityDate in range.first..range.second }
-    Page("Track lift", "Strength training", "Open your assigned workout, record every set, and finish with effort and fatigue.") {
+    Page(stringResource(R.string.nav_lifts), stringResource(R.string.strength_training), stringResource(R.string.lifts_subtitle)) {
         DateRail(state.selectedDate, viewModel::selectDate)
-        if (lifts.isEmpty()) EmptyCard("No assigned lifts are available for this week.")
+        if (lifts.isEmpty()) EmptyCard(stringResource(R.string.no_lifts))
         lifts.forEach { lift ->
             Card(onClick = { logging = lift }, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(lift.activityDate, color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Text(lift.label, color = Ink, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text("${lift.liftBlocks.size} blocks · ${lift.liftPlan.size} exercises · ${formatTime(lift.startsAt)}", color = Muted)
-                    Text(if (lift.liftSubmissionCount > 0) "Submitted" else "Open workout", color = if (lift.liftSubmissionCount > 0) Teal else Gold, fontWeight = FontWeight.Bold)
+                    Text(stringResource(if (lift.liftSubmissionCount > 0) R.string.submitted else R.string.open_workout), color = if (lift.liftSubmissionCount > 0) Teal else Gold, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -282,15 +315,19 @@ private fun AthleteLifts(state: AppUiState, viewModel: AppViewModel) {
 
 @Composable
 private fun Trends(state: AppUiState, viewModel: AppViewModel, openReaction: () -> Unit) {
-    Page("Trends", "Performance analytics", "Balanced wellness, effort, swim-test, and reaction trends from live SwimTrack data.") {
+    Page(stringResource(R.string.nav_trends), stringResource(R.string.performance_analytics), stringResource(R.string.trends_subtitle)) {
         SummaryGrid(state.progress)
-        SectionTitle("Wellness trend")
-        TrendChart(state.progress?.wellness?.mapNotNull { it.soreness?.toFloat() } ?: emptyList(), "Soreness")
-        SectionTitle("Recent effort")
+        SectionTitle(stringResource(R.string.wellness_trend))
+        TrendChart(state.progress?.wellness?.mapNotNull { it.soreness?.toFloat() } ?: emptyList(), stringResource(R.string.soreness_chart))
+        SectionTitle(stringResource(R.string.recent_effort))
         state.progress?.effort?.takeLast(8)?.reversed()?.forEach { DataRow(it.date, it.sessionLabel, "RPE ${it.rpe ?: "—"} · Fatigue ${it.fatigue ?: "—"}") }
-        SectionTitle("Like-for-like swim changes")
+        SectionTitle(stringResource(R.string.swim_changes))
         state.progress?.swimChanges?.takeLast(8)?.reversed()?.forEach { DataRow(it.weekStart, it.stroke, it.changeSeconds?.let { value -> "%+.2f s".format(value) } ?: "—") }
-        OutlinedButton(viewModel::refreshAll, Modifier.fillMaxWidth()) { Text("Refresh analytics") }
+        SectionTitle(stringResource(R.string.reaction_history))
+        if (state.reactions.isEmpty()) EmptyCard(stringResource(R.string.no_reactions))
+        state.reactions.take(8).forEach { DataRow(it.activityDate, "${(it.accuracy * 100).roundToInt()}% accuracy", "${it.medianCorrectReactionMs ?: "—"} ms") }
+        Button(openReaction, Modifier.fillMaxWidth()) { Text(stringResource(R.string.start_reaction_round)) }
+        OutlinedButton(viewModel::refreshAll, Modifier.fillMaxWidth()) { Text(stringResource(R.string.refresh_analytics)) }
     }
 }
 
@@ -299,7 +336,7 @@ private fun TrendChart(values: List<Float>, label: String) {
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
         Column(Modifier.padding(16.dp)) {
             Text(label, color = Muted, fontSize = 12.sp)
-            if (values.size < 2) Text("More measurements are needed.", Modifier.padding(vertical = 30.dp), color = Muted)
+            if (values.size < 2) Text(stringResource(R.string.more_measurements), Modifier.padding(vertical = 30.dp), color = Muted)
             else Canvas(Modifier.fillMaxWidth().height(150.dp).semantics { contentDescription = "$label line chart with ${values.size} measurements" }) {
                 val min = values.minOrNull() ?: 0f; val max = values.maxOrNull() ?: 1f; val spread = (max - min).coerceAtLeast(1f)
                 values.zipWithNext().forEachIndexed { index, (a, b) ->
@@ -315,12 +352,12 @@ private fun TrendChart(values: List<Float>, label: String) {
 @Composable
 private fun History(state: AppUiState) {
     var filter by remember { mutableStateOf("all") }
-    Page("History", "Training record", "Review wellness, swim, test, and lift entries by date.") {
+    Page(stringResource(R.string.nav_history), stringResource(R.string.training_record), stringResource(R.string.history_subtitle)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("all", "wellness", "practice", "test").forEach { item -> FilterChip(filter == item, { filter = item }, { Text(item.replaceFirstChar { it.uppercase() }) }) }
         }
         val logs = state.logs.filter { filter == "all" || it.logType == filter || (filter == "test" && it.logType.endsWith("_test")) }.sortedByDescending { it.activityDate }
-        if (logs.isEmpty()) EmptyCard("No entries match this filter.")
+        if (logs.isEmpty()) EmptyCard(stringResource(R.string.no_matching_entries))
         logs.forEach { log ->
             val values = if (log.logType == "wellness") "Soreness ${log.soreness ?: "—"} · Sleep ${log.sleepHours ?: "—"} h" else "RPE ${log.rpe ?: "—"} · Fatigue ${log.fatigue ?: "—"}"
             DataRow(log.activityDate, log.sessionLabel, values)
@@ -332,40 +369,42 @@ private fun History(state: AppUiState) {
 private fun ProfileScreen(state: AppUiState, viewModel: AppViewModel, signOut: () -> Unit) {
     val profile = state.profile
     var editing by remember { mutableStateOf(false) }
-    Page("Profile", "Account and lift times", "Manage your SwimTrack identity and weekly strength-training selections.") {
+    Page(stringResource(R.string.nav_profile), stringResource(R.string.account_lift_times), stringResource(R.string.profile_subtitle)) {
         profile?.let {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(it.displayName, style = MaterialTheme.typography.titleLarge, color = Ink, fontWeight = FontWeight.Bold)
                     Text("@${it.username}", color = Muted)
                     Text(it.teamCategory.replaceFirstChar { char -> char.uppercase() } + " team", color = Gold, fontWeight = FontWeight.Bold)
-                    it.liftSignupDays.forEach { day -> Text("${day.dayLabel}: ${day.slots.firstOrNull { slot -> slot.seriesId == day.selectedSeriesId }?.let { slot -> "${slot.startLocalTime}–${slot.endLocalTime}" } ?: "Not selected"}") }
-                    Button({ editing = true }, Modifier.fillMaxWidth()) { Text("Edit profile and lift times") }
+                    it.liftSignupDays.forEach { day -> Text("${day.dayLabel}: ${day.slots.firstOrNull { slot -> slot.seriesId == day.selectedSeriesId }?.let { slot -> "${slot.startLocalTime}–${slot.endLocalTime}" } ?: stringResource(R.string.not_selected)}") }
+                    Button({ editing = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.edit_profile_lifts)) }
                 }
             }
-        } ?: EmptyCard("Profile details are not available.")
-        OutlinedButton(signOut, Modifier.fillMaxWidth()) { Text("Sign out") }
+        } ?: EmptyCard(stringResource(R.string.profile_unavailable))
+        OutlinedButton(signOut, Modifier.fillMaxWidth()) { Text(stringResource(R.string.sign_out)) }
     }
     if (editing && profile != null) ProfileDialog(profile, staff = false, dismiss = { editing = false }) { updated, liftIds -> viewModel.updateProfile(updated, liftIds) { editing = false } }
 }
 
 @Composable
 private fun CoachOverview(state: AppUiState, viewModel: AppViewModel) {
+    val athletes = state.directory?.athletes.orEmpty()
     val completed = state.logs.map { it.athleteId }.distinct().size
-    Page("Team overview", "Staff performance view", "Balanced athlete-day analytics across the selected subject and period.") {
+    Page(stringResource(R.string.team_overview), stringResource(R.string.staff_performance_view), stringResource(R.string.overview_subtitle)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(state.selectedAthleteId == null, { viewModel.selectAthlete(null) }, { Text("Whole team") })
+            FilterChip(state.selectedAthleteId == null, { viewModel.selectAthlete(null) }, { Text(stringResource(R.string.whole_team)) })
+            athletes.forEach { athlete -> FilterChip(state.selectedAthleteId == athlete.id, { viewModel.selectAthlete(athlete.id) }, { Text(athlete.displayName) }) }
         }
         SummaryGrid(state.progress)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetricCard("Scheduled sessions", state.schedule.size.toString(), Modifier.weight(1f))
-            MetricCard("Logged this week", completed.toString(), Modifier.weight(1f))
+            MetricCard(stringResource(R.string.active_athletes), athletes.count { it.active }.toString(), Modifier.weight(1f))
+            MetricCard(stringResource(R.string.logged_this_week), completed.toString(), Modifier.weight(1f))
         }
-        SectionTitle("Readiness attention")
+        SectionTitle(stringResource(R.string.readiness_attention))
         val alerts = state.logs.filter { (it.soreness ?: 0) >= 8 || (it.fatigue ?: 0) >= 8 || (it.sleepHours ?: 24.0) < 6.0 }.sortedByDescending { it.activityDate }.take(10)
-        if (alerts.isEmpty()) EmptyCard("No high soreness, fatigue, or low-sleep observations in this period.")
+        if (alerts.isEmpty()) EmptyCard(stringResource(R.string.no_readiness_alerts))
         alerts.forEach { DataRow(it.athleteName, it.activityDate, "Soreness ${it.soreness ?: "—"} · Fatigue ${it.fatigue ?: "—"} · Sleep ${it.sleepHours ?: "—"}") }
-        SectionTitle("Team effort")
+        SectionTitle(stringResource(R.string.team_effort))
         TrendChart(state.progress?.effort?.mapNotNull { it.rpe?.toFloat() } ?: emptyList(), "Session RPE")
     }
 }
@@ -375,8 +414,8 @@ private fun CoachAthletes(state: AppUiState, viewModel: AppViewModel) {
     var search by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf(false) }
     val athletes = state.directory?.athletes.orEmpty().filter { search.isBlank() || it.displayName.contains(search, true) || it.username.contains(search, true) }
-    Page("Athletes", "Team directory", "Search athletes, inspect their training context, and maintain assignments.") {
-        OutlinedTextField(search, { search = it }, label = { Text("Search athletes") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+    Page(stringResource(R.string.nav_athletes), stringResource(R.string.team_directory), stringResource(R.string.athletes_subtitle)) {
+        OutlinedTextField(search, { search = it }, label = { Text(stringResource(R.string.search_athletes)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 athletes.forEach { athlete ->
@@ -391,8 +430,8 @@ private fun CoachAthletes(state: AppUiState, viewModel: AppViewModel) {
                         Text(state.profile.displayName, style = MaterialTheme.typography.titleLarge, color = Ink, fontWeight = FontWeight.Bold)
                         Text("@${state.profile.username}", color = Muted)
                         Text("${state.profile.teamCategory} · ${state.profile.groupIds.size} groups", color = Gold)
-                        Button({ editing = true }, Modifier.fillMaxWidth()) { Text("Edit assignments") }
-                        TextButton({ viewModel.selectAthlete(null) }) { Text("Close detail") }
+                        Button({ editing = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.edit_assignments)) }
+                        TextButton({ viewModel.selectAthlete(null) }) { Text(stringResource(R.string.close_detail)) }
                     }
                 }
             }
@@ -405,21 +444,23 @@ private fun CoachAthletes(state: AppUiState, viewModel: AppViewModel) {
 private fun CoachEntries(state: AppUiState) {
     var search by remember { mutableStateOf("") }
     var type by remember { mutableStateOf("all") }
-    Page("Entries", "Team training record", "Review wellness, practice, and test submissions across the team.") {
-        OutlinedTextField(search, { search = it }, label = { Text("Search athlete or session") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+    Page(stringResource(R.string.nav_entries), stringResource(R.string.team_training_record), stringResource(R.string.entries_subtitle)) {
+        OutlinedTextField(search, { search = it }, label = { Text(stringResource(R.string.search_entries)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("all", "wellness", "practice", "test").forEach { value -> FilterChip(type == value, { type = value }, { Text(value.replaceFirstChar { it.uppercase() }) }) } }
         val entries = state.logs.filter { (search.isBlank() || it.athleteName.contains(search, true) || it.sessionLabel.contains(search, true)) && (type == "all" || it.logType == type || type == "test" && it.logType.endsWith("_test")) }.sortedByDescending { it.activityDate }
-        if (entries.isEmpty()) EmptyCard("No team entries match these filters.")
+        if (entries.isEmpty()) EmptyCard(stringResource(R.string.no_team_entries))
         entries.forEach { log -> DataRow(log.athleteName, "${log.activityDate} · ${log.sessionLabel}", if (log.logType == "wellness") "Soreness ${log.soreness ?: "—"} · Sleep ${log.sleepHours ?: "—"}" else "RPE ${log.rpe ?: "—"} · Fatigue ${log.fatigue ?: "—"}") }
     }
 }
 
 @Composable
 private fun CoachSchedule(state: AppUiState, viewModel: AppViewModel) {
-    Page("Schedule", "Training calendar", "Review scheduled practices and tests.") {
+    var creating by remember { mutableStateOf(false) }
+    Page(stringResource(R.string.nav_schedule), stringResource(R.string.training_calendar), stringResource(R.string.schedule_subtitle)) {
         DateRail(state.selectedDate, viewModel::selectDate)
+        Button({ creating = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.add_practice_test)) }
         val occurrences = state.schedule.filter { it.activityDate == state.selectedDate }.sortedBy { it.startsAt }
-        if (occurrences.isEmpty()) EmptyCard("No sessions are scheduled for this day.")
+        if (occurrences.isEmpty()) EmptyCard(stringResource(R.string.no_sessions))
         occurrences.forEach { occurrence ->
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -428,10 +469,16 @@ private fun CoachSchedule(state: AppUiState, viewModel: AppViewModel) {
                         StatusPill(if (occurrence.sessionKind == "lift") occurrence.publicationStatus else occurrence.status)
                     }
                     if (occurrence.sessionKind == "lift") Text("${occurrence.liftBlocks.size} programmed blocks · ${occurrence.liftSubmissionCount} submissions", color = Muted)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (occurrence.status == "scheduled") OutlinedButton({ viewModel.setPracticeStatus(occurrence.id, "cancelled") }) { Text(stringResource(R.string.cancel)) }
+                        else Button({ viewModel.setPracticeStatus(occurrence.id, "scheduled") }) { Text(stringResource(R.string.restore)) }
+                        if (occurrence.seriesId != null && occurrence.status == "scheduled") TextButton({ viewModel.setPracticeStatus(occurrence.id, "cancelled", true) }) { Text(stringResource(R.string.cancel_future)) }
+                    }
                 }
             }
         }
     }
+    if (creating) PracticeDialog(state.selectedDate, state.directory?.groups.orEmpty(), { creating = false }) { body -> viewModel.createPractice(body) { creating = false } }
 }
 
 @Composable
@@ -440,15 +487,15 @@ private fun CoachExercises(state: AppUiState, viewModel: AppViewModel) {
     var includeArchived by remember { mutableStateOf(false) }
     var creating by remember { mutableStateOf(false) }
     val exercises = state.exercises.filter { (includeArchived || !it.archived) && (search.isBlank() || it.name.contains(search, true)) }
-    Page("Exercise dictionary", "Lift programming", "Search, add, archive, and maintain exercises used in future lifts.") {
-        OutlinedTextField(search, { search = it }, label = { Text("Search exercises") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        Row(verticalAlignment = Alignment.CenterVertically) { Switch(includeArchived, { includeArchived = it }); Text("Show archived", Modifier.padding(start = 10.dp)); Spacer(Modifier.weight(1f)); Button({ creating = true }) { Text("Add exercise") } }
-        if (exercises.isEmpty()) EmptyCard("No exercises match this search.")
+    Page(stringResource(R.string.exercise_dictionary), stringResource(R.string.lift_programming), stringResource(R.string.exercises_subtitle)) {
+        OutlinedTextField(search, { search = it }, label = { Text(stringResource(R.string.search_exercises)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        Row(verticalAlignment = Alignment.CenterVertically) { Switch(includeArchived, { includeArchived = it }); Text(stringResource(R.string.show_archived), Modifier.padding(start = 10.dp)); Spacer(Modifier.weight(1f)); Button({ creating = true }) { Text(stringResource(R.string.add_exercise)) } }
+        if (exercises.isEmpty()) EmptyCard(stringResource(R.string.no_exercises))
         exercises.forEach { exercise ->
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) { Text(exercise.name, color = Ink, fontWeight = FontWeight.Bold); Text(exercise.trackingType ?: "No tracking type", color = Muted, fontSize = 12.sp); exercise.description?.let { Text(it, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis) } }
-                    TextButton({ viewModel.updateExercise(exercise.copy(archived = !exercise.archived)) }) { Text(if (exercise.archived) "Restore" else "Archive") }
+                    TextButton({ viewModel.updateExercise(exercise.copy(archived = !exercise.archived)) }) { Text(stringResource(if (exercise.archived) R.string.restore else R.string.archive)) }
                 }
             }
         }
@@ -463,8 +510,8 @@ private fun CoachExercises(state: AppUiState, viewModel: AppViewModel) {
 @Composable
 private fun WellnessDialog(date: String, dismiss: () -> Unit, save: (WellnessInput) -> Unit) {
     var soreness by remember { mutableStateOf("5") }; var stress by remember { mutableStateOf("5") }; var nutrition by remember { mutableStateOf("5") }; var sleep by remember { mutableStateOf("") }; var hr by remember { mutableStateOf("") }
-    InputDialog("Daily wellness", dismiss, {
-        NumericField("Soreness (1–10)", soreness) { soreness = it }; NumericField("Academic stress (1–10)", stress) { stress = it }; NumericField("Nutrition (1–10)", nutrition) { nutrition = it }; NumericField("Sleep hours", sleep) { sleep = it }; NumericField("Resting heart rate", hr) { hr = it }
+    InputDialog(stringResource(R.string.daily_wellness), dismiss, {
+        NumericField(stringResource(R.string.soreness_range), soreness) { soreness = it }; NumericField(stringResource(R.string.stress_range), stress) { stress = it }; NumericField(stringResource(R.string.nutrition_range), nutrition) { nutrition = it }; NumericField(stringResource(R.string.sleep_hours), sleep) { sleep = it }; NumericField(stringResource(R.string.resting_hr), hr) { hr = it }
     }) {
         val input = WellnessInput(date, soreness.toIntOrNull() ?: 0, stress.toIntOrNull() ?: 0, nutrition.toIntOrNull() ?: 0, sleep.toDoubleOrNull(), hr.toIntOrNull())
         if (input.soreness in 1..10 && input.academicStress in 1..10 && input.nutrition in 1..10) save(input)
@@ -475,8 +522,8 @@ private fun WellnessDialog(date: String, dismiss: () -> Unit, save: (WellnessInp
 private fun SessionDialog(occurrence: PracticeOccurrence, dismiss: () -> Unit, save: (SessionInput) -> Unit) {
     var rpe by remember { mutableStateOf("5") }; var fatigue by remember { mutableStateOf("5") }; var stroke by remember { mutableStateOf("freestyle") }; var time by remember { mutableStateOf("") }; var strokes by remember { mutableStateOf("") }; var kicks by remember { mutableStateOf("") }
     InputDialog(occurrence.label, dismiss, {
-        NumericField("Session RPE (1–10)", rpe) { rpe = it }; NumericField("Fatigue (1–10)", fatigue) { fatigue = it }
-        if (occurrence.logType.endsWith("_test")) { Text("Stroke", fontWeight = FontWeight.Bold); Row(Modifier.horizontalScroll(rememberScrollState())) { listOf("freestyle", "backstroke", "breaststroke", "fly").forEach { item -> FilterChip(stroke == item, { stroke = item }, { Text(item) }, Modifier.padding(end = 6.dp)) } }; NumericField("25-yard time", time) { time = it }; NumericField("Stroke count", strokes) { strokes = it }; NumericField("Kick count", kicks) { kicks = it } }
+        NumericField(stringResource(R.string.rpe_range), rpe) { rpe = it }; NumericField(stringResource(R.string.fatigue_range), fatigue) { fatigue = it }
+        if (occurrence.logType.endsWith("_test")) { Text(stringResource(R.string.stroke), fontWeight = FontWeight.Bold); Row(Modifier.horizontalScroll(rememberScrollState())) { listOf("freestyle", "backstroke", "breaststroke", "fly").forEach { item -> FilterChip(stroke == item, { stroke = item }, { Text(item) }, Modifier.padding(end = 6.dp)) } }; NumericField(stringResource(R.string.time_25y_short), time) { time = it }; NumericField(stringResource(R.string.stroke_count), strokes) { strokes = it }; NumericField(stringResource(R.string.kick_count), kicks) { kicks = it } }
     }) { save(SessionInput(occurrence, rpe.toIntOrNull() ?: 0, fatigue.toIntOrNull() ?: 0, stroke.takeIf { occurrence.logType.endsWith("_test") }, time.toDoubleOrNull(), strokes.toIntOrNull(), kicks.toIntOrNull())) }
 }
 
@@ -486,7 +533,7 @@ private fun LiftDialog(lift: PracticeOccurrence, dismiss: () -> Unit, save: (Int
     val loads = remember { mutableStateMapOf<String, String>() }; val reps = remember { mutableStateMapOf<String, String>() }; val completed = remember { mutableStateMapOf<String, Boolean>() }
     InputDialog(lift.label, dismiss, {
         lift.liftBlocks.forEach { block -> Text(block.name, style = MaterialTheme.typography.titleMedium, color = Ink, fontWeight = FontWeight.Bold); block.exercises.forEach { exercise -> Text(exercise.name, fontWeight = FontWeight.Bold); exercise.instructions?.let { Text(it, color = Muted, fontSize = 12.sp) }; exercise.sets.forEach { set -> val key = "${exercise.position}:${set.setIndex}"; Text("Set ${set.setIndex} · ${set.prescribedLoad ?: "—"} ${set.loadLabel} · ${set.prescribedReps ?: "—"} ${set.repsLabel}", color = Muted, fontSize = 12.sp); Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { NumericField("Load", loads[key].orEmpty(), Modifier.weight(1f)) { loads[key] = it }; NumericField("Reps", reps[key].orEmpty(), Modifier.weight(1f)) { reps[key] = it }; Checkbox(completed[key] == true, { completed[key] = it }) } } } }
-        NumericField("RPE (1–10)", rpe) { rpe = it }; NumericField("Fatigue (1–10)", fatigue) { fatigue = it }; OutlinedTextField(note, { note = it }, label = { Text("Notes") }, modifier = Modifier.fillMaxWidth())
+        NumericField(stringResource(R.string.rpe_range), rpe) { rpe = it }; NumericField(stringResource(R.string.fatigue_range), fatigue) { fatigue = it }; OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.notes)) }, modifier = Modifier.fillMaxWidth())
     }) {
         val results = lift.liftPlan.flatMap { exercise -> exercise.sets.map { set -> val key = "${exercise.position}:${set.setIndex}"; LiftSetResult(exercise.position, set.setIndex, loads[key]?.toDoubleOrNull(), reps[key]?.toDoubleOrNull(), completed[key] == true) } }
         save(rpe.toIntOrNull() ?: 0, fatigue.toIntOrNull() ?: 0, note.ifBlank { null }, results)
@@ -496,26 +543,26 @@ private fun LiftDialog(lift: PracticeOccurrence, dismiss: () -> Unit, save: (Int
 @Composable
 private fun ProfileDialog(profile: AthleteProfileDetail, staff: Boolean, dismiss: () -> Unit, save: (AthleteProfileDetail, List<String>) -> Unit) {
     var name by remember { mutableStateOf(profile.displayName) }; var category by remember { mutableStateOf(profile.teamCategory) }; val groups = remember { mutableStateListOf<String>().apply { addAll(profile.groupIds) } }; val selectedLift = remember { mutableStateMapOf<Int, String>().apply { profile.liftSignupDays.forEach { day -> day.selectedSeriesId?.let { put(day.weekday, it) } } } }
-    InputDialog("Edit ${profile.displayName}", dismiss, {
-        OutlinedTextField(name, { name = it }, label = { Text("Display name") }, modifier = Modifier.fillMaxWidth())
-        Text("Team category", fontWeight = FontWeight.Bold); Row { listOf("men", "women", "unassigned").forEach { item -> FilterChip(category == item, { category = item }, { Text(item) }, Modifier.padding(end = 6.dp)) } }
-        if (staff) { Text("Training groups", fontWeight = FontWeight.Bold); profile.groups.forEach { group -> Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(groups.contains(group.id), { checked -> if (checked) groups.add(group.id) else groups.remove(group.id) }); Text(group.name) } } }
-        Text("Weekly lift times", fontWeight = FontWeight.Bold); profile.liftSignupDays.forEach { day -> Text(day.dayLabel, color = Gold, fontWeight = FontWeight.Bold); Row(Modifier.horizontalScroll(rememberScrollState())) { day.slots.forEach { slot -> FilterChip(selectedLift[day.weekday] == slot.seriesId, { selectedLift[day.weekday] = slot.seriesId }, { Text("${slot.startLocalTime}–${slot.endLocalTime}") }, Modifier.padding(end = 6.dp)) } } }
+    InputDialog("${stringResource(R.string.nav_profile)} · ${profile.displayName}", dismiss, {
+        OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.display_name)) }, modifier = Modifier.fillMaxWidth())
+        Text(stringResource(R.string.team_category), fontWeight = FontWeight.Bold); Row { listOf("men", "women", "unassigned").forEach { item -> FilterChip(category == item, { category = item }, { Text(item) }, Modifier.padding(end = 6.dp)) } }
+        if (staff) { Text(stringResource(R.string.training_groups), fontWeight = FontWeight.Bold); profile.groups.forEach { group -> Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(groups.contains(group.id), { checked -> if (checked) groups.add(group.id) else groups.remove(group.id) }); Text(group.name) } } }
+        Text(stringResource(R.string.weekly_lift_times), fontWeight = FontWeight.Bold); profile.liftSignupDays.forEach { day -> Text(day.dayLabel, color = Gold, fontWeight = FontWeight.Bold); Row(Modifier.horizontalScroll(rememberScrollState())) { day.slots.forEach { slot -> FilterChip(selectedLift[day.weekday] == slot.seriesId, { selectedLift[day.weekday] = slot.seriesId }, { Text("${slot.startLocalTime}–${slot.endLocalTime}") }, Modifier.padding(end = 6.dp)) } } }
     }) { save(profile.copy(displayName = name, teamCategory = category, groupIds = groups.toList()), selectedLift.values.toList()) }
 }
 
 @Composable
 private fun PracticeDialog(date: String, groups: List<TrainingGroup>, dismiss: () -> Unit, save: (Map<String, Any?>) -> Unit) {
     var label by remember { mutableStateOf("") }; var logType by remember { mutableStateOf("practice") }; var start by remember { mutableStateOf("07:00") }; var end by remember { mutableStateOf("09:00") }; var recurring by remember { mutableStateOf(false) }; var target by remember { mutableStateOf("all") }
-    InputDialog("Add practice or test", dismiss, {
-        OutlinedTextField(label, { label = it }, label = { Text("Session label") }, modifier = Modifier.fillMaxWidth()); Text("Form type", fontWeight = FontWeight.Bold); Row(Modifier.horizontalScroll(rememberScrollState())) { listOf("practice", "monday_test", "friday_test").forEach { item -> FilterChip(logType == item, { logType = item }, { Text(item) }, Modifier.padding(end = 6.dp)) } }; OutlinedTextField(start, { start = it }, label = { Text("Start time") }, modifier = Modifier.fillMaxWidth()); OutlinedTextField(end, { end = it }, label = { Text("End time") }, modifier = Modifier.fillMaxWidth()); Row(verticalAlignment = Alignment.CenterVertically) { Switch(recurring, { recurring = it }); Text("Repeat weekly", Modifier.padding(start = 8.dp)) }; Text("Audience", fontWeight = FontWeight.Bold); Row(Modifier.horizontalScroll(rememberScrollState())) { FilterChip(target == "all", { target = "all" }, { Text("All swimmers") }, Modifier.padding(end = 6.dp)); groups.filter { it.purpose == "swim" }.forEach { group -> FilterChip(target == group.id, { target = group.id }, { Text(group.name) }, Modifier.padding(end = 6.dp)) } }
+    InputDialog(stringResource(R.string.add_practice_test), dismiss, {
+        OutlinedTextField(label, { label = it }, label = { Text(stringResource(R.string.session_label)) }, modifier = Modifier.fillMaxWidth()); Text(stringResource(R.string.form_type), fontWeight = FontWeight.Bold); Row(Modifier.horizontalScroll(rememberScrollState())) { listOf("practice", "monday_test", "friday_test").forEach { item -> FilterChip(logType == item, { logType = item }, { Text(item) }, Modifier.padding(end = 6.dp)) } }; OutlinedTextField(start, { start = it }, label = { Text(stringResource(R.string.start_time)) }, modifier = Modifier.fillMaxWidth()); OutlinedTextField(end, { end = it }, label = { Text(stringResource(R.string.end_time)) }, modifier = Modifier.fillMaxWidth()); Row(verticalAlignment = Alignment.CenterVertically) { Switch(recurring, { recurring = it }); Text(stringResource(R.string.repeat_weekly), Modifier.padding(start = 8.dp)) }; Text(stringResource(R.string.audience), fontWeight = FontWeight.Bold); Row(Modifier.horizontalScroll(rememberScrollState())) { FilterChip(target == "all", { target = "all" }, { Text(stringResource(R.string.all_swimmers)) }, Modifier.padding(end = 6.dp)); groups.filter { it.purpose == "swim" }.forEach { group -> FilterChip(target == group.id, { target = group.id }, { Text(group.name) }, Modifier.padding(end = 6.dp)) } }
     }) { save(mapOf("label" to label, "logType" to logType, "activityDate" to date, "startTime" to start, "endTime" to end, "recurring" to recurring, "targetKind" to if (target == "all") "all" else "group", "targetValue" to target.takeIf { it != "all" })) }
 }
 
 @Composable
 private fun ExerciseDialog(dismiss: () -> Unit, save: (String, String?, String?) -> Unit) {
     var name by remember { mutableStateOf("") }; var description by remember { mutableStateOf("") }; var tracking by remember { mutableStateOf("") }
-    InputDialog("Add exercise", dismiss, { OutlinedTextField(name, { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth()); OutlinedTextField(description, { description = it }, label = { Text("Description") }, modifier = Modifier.fillMaxWidth()); OutlinedTextField(tracking, { tracking = it }, label = { Text("Tracking type") }, modifier = Modifier.fillMaxWidth()) }) { if (name.isNotBlank()) save(name, description.ifBlank { null }, tracking.ifBlank { null }) }
+    InputDialog(stringResource(R.string.add_exercise), dismiss, { OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, modifier = Modifier.fillMaxWidth()); OutlinedTextField(description, { description = it }, label = { Text(stringResource(R.string.description)) }, modifier = Modifier.fillMaxWidth()); OutlinedTextField(tracking, { tracking = it }, label = { Text(stringResource(R.string.tracking_type)) }, modifier = Modifier.fillMaxWidth()) }) { if (name.isNotBlank()) save(name, description.ifBlank { null }, tracking.ifBlank { null }) }
 }
 
 @Composable
@@ -524,8 +571,8 @@ private fun InputDialog(title: String, dismiss: () -> Unit, fields: @Composable 
         onDismissRequest = dismiss,
         title = { Text(title, color = Ink, fontWeight = FontWeight.Bold) },
         text = { Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp), content = fields) },
-        confirmButton = { Button(save) { Text("Save") } },
-        dismissButton = { TextButton(dismiss) { Text("Cancel") } },
+        confirmButton = { Button(save) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(dismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

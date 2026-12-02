@@ -6,6 +6,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+
 val localProperties = Properties().apply {
     rootProject.file("local.properties").takeIf { it.isFile }?.reader()?.use(::load)
 }
@@ -26,20 +28,6 @@ extensions.configure<ApplicationExtension> {
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SWIMTRACK_API_BASE_URL", quotedProperty("SWIMTRACK_API_BASE_URL"))
-    }
-    buildTypes {
-        create("athleteDemo") {
-            initWith(getByName("debug"))
-            applicationIdSuffix = ".athlete"
-            versionNameSuffix = "-athlete-demo"
-            buildConfigField("String", "SWIMTRACK_API_BASE_URL", "\"https://gw-swimtrack-dev-demo.vercel.app/\"")
-        }
-        create("coachDemo") {
-            initWith(getByName("debug"))
-            applicationIdSuffix = ".coach"
-            versionNameSuffix = "-coach-demo"
-            buildConfigField("String", "SWIMTRACK_API_BASE_URL", "\"https://gw-swimtrack-dev-demo.vercel.app/\"")
-        }
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
@@ -63,6 +51,8 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.play.services)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
     implementation(libs.retrofit.core)
     implementation(libs.retrofit.gson)
     testImplementation(libs.junit)

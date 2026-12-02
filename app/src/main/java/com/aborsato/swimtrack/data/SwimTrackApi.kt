@@ -1,13 +1,8 @@
 package com.aborsato.swimtrack.data
 
-import com.aborsato.swimtrack.auth.NativeSessionEnvelope
-import com.aborsato.swimtrack.auth.NativeSessionStore
-import com.google.gson.Gson
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.auth.FirebaseAuth
 import okhttp3.Interceptor
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response as OkHttpResponse
 import retrofit2.Response
 import retrofit2.http.Body
@@ -19,7 +14,7 @@ import retrofit2.http.Query
 
 data class DataEnvelope<T>(val data: T)
 data class ErrorEnvelope(val error: ApiError? = null)
-data class ApiError(val code: String = "", val message: String = "", val fields: Map<String, List<String>>? = null)
+data class ApiError(val code: String = "", val message: String = "")
 data class SaveEnvelope(val data: SaveDto? = null, val error: ApiError? = null)
 data class SaveDto(val status: String = "saved", val id: String = "")
 data class SummaryDto(val daysTracked: Int, val avgSleepHours: Double?, val avgSoreness: Double?, val best25ySeconds: Double?)
@@ -51,38 +46,14 @@ interface SwimTrackApi {
     @POST("api/native/v1/lifts/{id}") suspend fun saveLift(@Path("id") id: String, @Body body: Map<String, @JvmSuppressWildcards Any?>): Response<SaveEnvelope>
 }
 
-class NativeTokenInterceptor(private val baseUrl: String, private val sessions: NativeSessionStore) : Interceptor {
-    private val refreshClient = OkHttpClient()
-    private val gson = Gson()
-    private val refreshLock = Any()
-
+class FirebaseTokenInterceptor(private val auth: FirebaseAuth) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): OkHttpResponse {
-        val token = sessions.accessToken() ?: return chain.proceed(chain.request())
-        val first = chain.proceed(chain.request().newBuilder().header("Authorization", "Bearer $token").build())
+        val user = auth.currentUser ?: return chain.proceed(chain.request())
+        val token = Tasks.await(user.getIdToken(false)).token
+        val first = chain.proceed(chain.request().newBuilder().apply { if (token != null) header("Authorization", "Bearer $token") }.build())
         if (first.code != 401) return first
-        val renewed = synchronized(refreshLock) {
-            sessions.accessToken()?.takeIf { it != token } ?: refreshSession()
-        } ?: return first
         first.close()
-        return chain.proceed(chain.request().newBuilder().header("Authorization", "Bearer $renewed").build())
-    }
-
-    private fun refreshSession(): String? {
-        val refreshToken = sessions.refreshToken() ?: return null
-        val body = gson.toJson(mapOf("refreshToken" to refreshToken)).toRequestBody("application/json".toMediaType())
-        val request = Request.Builder().url(baseUrl.trimEnd('/') + "/api/native/v1/auth/refresh")
-            .post(body).build()
-        return runCatching {
-            refreshClient.newCall(request).execute().use { response ->
-                if (response.code == 401) {
-                    sessions.clear()
-                    return null
-                }
-                if (!response.isSuccessful) return null
-                val payload = gson.fromJson(response.body?.charStream(), NativeSessionEnvelope::class.java).data
-                sessions.set(payload)
-                payload.accessToken
-            }
-        }.getOrNull()
+        val refreshed = Tasks.await(user.getIdToken(true)).token
+        return chain.proceed(chain.request().newBuilder().apply { if (refreshed != null) header("Authorization", "Bearer $refreshed") }.build())
     }
 }

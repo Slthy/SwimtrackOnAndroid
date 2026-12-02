@@ -1,83 +1,73 @@
 #!/usr/bin/env bash
 set -euo pipefail
-umask 077
 
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 sdk_dir="${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}"
 adb_bin="$sdk_dir/platform-tools/adb"
 emulator_bin="$sdk_dir/emulator/emulator"
-credentials_source="${SWIMTRACK_DEMO_CREDENTIALS_SOURCE:-$HOME/random/swIA-dev-demo/credentials-swimtrack-dev-demo.json}"
-credentials_output="$root_dir/demo-login-credentials.txt"
+avd_name="${SWIMTRACK_DEMO_AVD:-Medium_Phone}"
+athlete_device="emulator-5554"
+coach_device="emulator-5556"
+package_name="com.aborsato.swimtrack"
+credentials_file="$root_dir/demo-login-credentials.txt"
 
 if [[ ! -x "$adb_bin" || ! -x "$emulator_bin" ]]; then
   echo "Android SDK tools were not found under $sdk_dir." >&2
   exit 1
 fi
-if [[ ! -f "$credentials_source" ]]; then
-  echo "Demo credentials file not found: $credentials_source" >&2
+if [[ ! -f "$credentials_file" ]]; then
+  echo "Create the ignored demo-login-credentials.txt before launching the pair." >&2
   exit 1
 fi
 
-python3 - "$credentials_source" "$credentials_output" <<'PY'
-import json
-import os
-import sys
+start_emulator() {
+  local serial="$1"
+  local port="${serial#emulator-}"
+  if "$adb_bin" devices | awk '{print $1}' | grep -qx "$serial"; then
+    return
+  fi
+  setsid "$emulator_bin" -avd "$avd_name" -read-only -no-snapshot-save -port "$port" \
+    < /dev/null > "/tmp/swimtrack-${serial}.log" 2>&1 &
+}
 
-source, output = sys.argv[1:]
-with open(source, encoding="utf-8") as file:
-    accounts = json.load(file)
-
-def account(username, allowed_roles):
-    matches = [item for item in accounts if item.get("username") == username]
-    if len(matches) != 1 or matches[0].get("role") not in allowed_roles or not matches[0].get("password"):
-        raise SystemExit(f"Missing or invalid demo credential for {username}.")
-    return matches[0]
-
-athlete = account("alessandro.borsato", {"athlete"})
-coach = account("coach.admin", {"coach", "admin"})
-content = (
-    "SwimTrack dev demo | https://gw-swimtrack-dev-demo.vercel.app/\n\n"
-    "ATHLETE | SwimTrack Athlete Demo\n"
-    f"Username: {athlete['username']}\nPassword: {athlete['password']}\n\n"
-    "COACH / ADMIN | SwimTrack Coach Demo\n"
-    f"Username: {coach['username']}\nPassword: {coach['password']}\n\n"
-    "The apps keep separate sign-in sessions. Switch between them with Android Recents.\n"
-)
-with open(output, "w", encoding="utf-8") as file:
-    file.write(content)
-os.chmod(output, 0o600)
-PY
-echo "Wrote restricted demo login file: $credentials_output"
-
-mapfile -t devices < <("$adb_bin" devices | awk '$1 ~ /^emulator-/ && $2 == "device" { print $1 }')
-if [[ ${#devices[@]} -eq 0 ]]; then
-  echo "Starting Android emulator Medium_Phone..."
-  setsid "$emulator_bin" -avd Medium_Phone -no-snapshot-save \
-    < /dev/null > /tmp/swimtrack-demo-emulator.log 2>&1 &
-  for _ in {1..60}; do
-    mapfile -t devices < <("$adb_bin" devices | awk '$1 ~ /^emulator-/ && $2 == "device" { print $1 }')
-    [[ ${#devices[@]} -gt 0 ]] && break
+wait_for_boot() {
+  local serial="$1"
+  "$adb_bin" -s "$serial" wait-for-device
+  for _ in {1..90}; do
+    if [[ "$("$adb_bin" -s "$serial" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; then
+      return
+    fi
     sleep 2
   done
-fi
-if [[ ${#devices[@]} -ne 1 ]]; then
-  echo "Expected exactly one running Android emulator; found ${#devices[@]}." >&2
+  echo "$serial did not finish booting." >&2
   exit 1
-fi
-device="${devices[0]}"
-for _ in {1..60}; do
-  [[ "$("$adb_bin" -s "$device" shell getprop sys.boot_completed | tr -d '\r')" == "1" ]] && break
-  sleep 2
-done
-if [[ "$("$adb_bin" -s "$device" shell getprop sys.boot_completed | tr -d '\r')" != "1" ]]; then
-  echo "The Android emulator did not finish booting." >&2
-  exit 1
-fi
+}
+
+start_emulator "$athlete_device"
+start_emulator "$coach_device"
+wait_for_boot "$athlete_device"
+wait_for_boot "$coach_device"
+
+# Athlete stays phone-sized and portrait. Coach uses a tablet-sized landscape display.
+"$adb_bin" -s "$athlete_device" shell wm size reset
+"$adb_bin" -s "$athlete_device" shell wm density reset
+"$adb_bin" -s "$athlete_device" shell settings put system accelerometer_rotation 0
+"$adb_bin" -s "$athlete_device" shell settings put system user_rotation 0
+"$adb_bin" -s "$coach_device" shell wm size 1600x1000
+"$adb_bin" -s "$coach_device" shell wm density 160
+"$adb_bin" -s "$coach_device" shell settings put system accelerometer_rotation 0
+"$adb_bin" -s "$coach_device" shell settings put system user_rotation 0
 
 cd "$root_dir"
-./gradlew --quiet :app:assembleAthleteDemo :app:assembleCoachDemo
-"$adb_bin" -s "$device" install -r app/build/outputs/apk/athleteDemo/app-athleteDemo.apk
-"$adb_bin" -s "$device" install -r app/build/outputs/apk/coachDemo/app-coachDemo.apk
-"$adb_bin" -s "$device" shell am start -n com.aborsato.swimtrack.athlete/com.aborsato.swimtrack.MainActivity
-"$adb_bin" -s "$device" shell am start -n com.aborsato.swimtrack.coach/com.aborsato.swimtrack.MainActivity
-echo "Both apps are installed and launched. Coach is in the foreground; use Recents to switch to Athlete."
+./gradlew --quiet :app:assembleDebug
+for serial in "$athlete_device" "$coach_device"; do
+  "$adb_bin" -s "$serial" install -r app/build/outputs/apk/debug/app-debug.apk >/dev/null
+  if [[ "${SWIMTRACK_RESET_APP_DATA:-0}" == "1" ]]; then
+    "$adb_bin" -s "$serial" shell pm clear "$package_name" >/dev/null
+  fi
+  "$adb_bin" -s "$serial" shell am start -W -n "$package_name/.MainActivity" >/dev/null
+done
+
+echo "Athlete: $athlete_device (portrait phone)"
+echo "Coach:   $coach_device (landscape tablet)"
+echo "Credentials: $credentials_file (mode $(stat -c '%a' "$credentials_file"))"

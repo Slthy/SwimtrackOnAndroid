@@ -1,7 +1,6 @@
 package com.aborsato.swimtrack.data
 
-import com.aborsato.swimtrack.auth.NativeSessionStore
-import com.google.gson.GsonBuilder
+import com.google.firebase.auth.FirebaseAuth
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -9,16 +8,16 @@ import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
-class LiveAthleteRepository(baseUrl: String, sessions: NativeSessionStore) : SwimTrackRepository {
-    private val gson = GsonBuilder().serializeNulls().create()
+class LiveAthleteRepository(baseUrl: String, auth: FirebaseAuth?) : SwimTrackRepository {
     private val configurationError = when {
         baseUrl.isBlank() -> "The SwimTrack API URL is not configured."
+        auth == null -> "Firebase is not configured on this build."
         else -> null
     }
     private val api: SwimTrackApi? = if (configurationError == null) Retrofit.Builder()
         .baseUrl(if (baseUrl.endsWith('/')) baseUrl else "$baseUrl/")
-        .client(OkHttpClient.Builder().addInterceptor(NativeTokenInterceptor(baseUrl, sessions)).build())
-        .addConverterFactory(GsonConverterFactory.create(gson)).build().create(SwimTrackApi::class.java) else null
+        .client(OkHttpClient.Builder().addInterceptor(FirebaseTokenInterceptor(auth!!)).build())
+        .addConverterFactory(GsonConverterFactory.create()).build().create(SwimTrackApi::class.java) else null
 
     override suspend fun bootstrap() = call { api!!.bootstrap().data }
     override suspend fun schedule(date: String) = schedule(date, date)
@@ -93,15 +92,7 @@ class LiveAthleteRepository(baseUrl: String, sessions: NativeSessionStore) : Swi
     private suspend fun save(log: Map<String, Any?>, overwrite: Boolean): SaveResult = try {
         configurationError?.let { return SaveResult.Error(it) }
         val response = api!!.saveLog(mapOf("log" to log, "confirmOverwrite" to overwrite))
-        when {
-            response.isSuccessful -> SaveResult.Saved
-            response.code() == 409 -> SaveResult.Duplicate
-            else -> {
-                val detail = runCatching { gson.fromJson(response.errorBody()?.string(), ErrorEnvelope::class.java).error }.getOrNull()
-                SaveResult.Error(detail?.fields?.values?.firstNotNullOfOrNull { it.firstOrNull() }
-                    ?: detail?.message ?: "The server rejected this entry (${response.code()}).")
-            }
-        }
+        when { response.isSuccessful -> SaveResult.Saved; response.code() == 409 -> SaveResult.Duplicate; else -> SaveResult.Error("The server rejected this entry (${response.code()}).") }
     } catch (error: Exception) { SaveResult.Error(error.localizedMessage ?: "Network request failed.") }
 
     private suspend fun <T> call(block: suspend () -> T): Result<T> = configurationError?.let { Result.failure(IllegalStateException(it)) }

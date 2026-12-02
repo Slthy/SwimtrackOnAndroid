@@ -57,13 +57,24 @@ class AppViewModel(private val repository: SwimTrackRepository) : ViewModel() {
         val schedule = async { repository.schedule(range.first, range.second, state.isStaff) }
         val logs = async { repository.logs(historyRange.first, historyRange.second, state.selectedAthleteId) }
         val progress = async { repository.dashboard(state.selectedAthleteId) }
-        val results = listOf(schedule.await(), logs.await(), progress.await())
+        val reactions = async { if (state.isStaff) Result.success(emptyList()) else repository.reactionHistory() }
+        val directory = async { if (state.isStaff) repository.athletes() else Result.success(null) }
+        val profile = async {
+            if (!state.isStaff || state.selectedAthleteId != null) repository.profile(state.selectedAthleteId)
+            else Result.success(null)
+        }
+        val exercises = async { if (state.isStaff) repository.exercises() else Result.success(emptyList()) }
+        val results = listOf(schedule.await(), logs.await(), progress.await(), reactions.await(), directory.await(), profile.await(), exercises.await())
         val failure = results.firstNotNullOfOrNull { it.exceptionOrNull()?.message }
         mutableState.value = mutableState.value.copy(
             loading = false,
             schedule = (results[0].getOrNull() as? List<*>)?.filterIsInstance<PracticeOccurrence>() ?: mutableState.value.schedule,
             logs = (results[1].getOrNull() as? List<*>)?.filterIsInstance<AthleteLog>() ?: mutableState.value.logs,
             progress = results[2].getOrNull() as? ProgressData ?: mutableState.value.progress,
+            reactions = (results[3].getOrNull() as? List<*>)?.filterIsInstance<ReactionSession>() ?: mutableState.value.reactions,
+            directory = results[4].getOrNull() as? AthleteDirectory ?: mutableState.value.directory,
+            profile = results[5].getOrNull() as? AthleteProfileDetail ?: mutableState.value.profile,
+            exercises = (results[6].getOrNull() as? List<*>)?.filterIsInstance<ExerciseItem>() ?: mutableState.value.exercises,
             error = failure,
         )
     }
@@ -78,8 +89,10 @@ class AppViewModel(private val repository: SwimTrackRepository) : ViewModel() {
         refreshAll()
     }
 
-    fun saveWellness(input: WellnessInput, done: () -> Unit = {}) = mutation({ repository.saveWellness(input, false) }, done)
-    fun saveSession(input: SessionInput, done: () -> Unit = {}) = mutation({ repository.saveSession(input, false) }, done)
+    fun saveWellness(input: WellnessInput, overwrite: Boolean = false, done: () -> Unit = {}, duplicate: () -> Unit = {}) =
+        mutation({ repository.saveWellness(input, overwrite) }, done, duplicate)
+    fun saveSession(input: SessionInput, overwrite: Boolean = false, done: () -> Unit = {}, duplicate: () -> Unit = {}) =
+        mutation({ repository.saveSession(input, overwrite) }, done, duplicate)
     fun saveLift(id: String, rpe: Int, fatigue: Int, note: String?, results: List<LiftSetResult>, done: () -> Unit = {}) = mutation({ repository.saveLift(id, rpe, fatigue, note, results) }, done)
     fun updateProfile(detail: AthleteProfileDetail, liftSeries: List<String>, done: () -> Unit = {}) = mutation({ repository.updateProfile(detail, liftSeries) }, done)
     fun createExercise(name: String, description: String?, trackingType: String?, done: () -> Unit = {}) = mutation({ repository.createExercise(name, description, trackingType) }, done)
@@ -87,7 +100,7 @@ class AppViewModel(private val repository: SwimTrackRepository) : ViewModel() {
     fun createPractice(body: Map<String, Any?>, done: () -> Unit = {}) = mutation({ repository.createPractice(body) }, done)
     fun setPracticeStatus(id: String, status: String, future: Boolean = false, done: () -> Unit = {}) = mutation({ repository.setPracticeStatus(id, status, future) }, done)
 
-    private fun mutation(block: suspend () -> SaveResult, done: () -> Unit) = viewModelScope.launch {
+    private fun mutation(block: suspend () -> SaveResult, done: () -> Unit, duplicate: () -> Unit = {}) = viewModelScope.launch {
         mutableState.value = mutableState.value.copy(loading = true, error = null, notice = null)
         when (val result = block()) {
             SaveResult.Saved -> {
@@ -95,7 +108,10 @@ class AppViewModel(private val repository: SwimTrackRepository) : ViewModel() {
                 refreshAll().join()
                 done()
             }
-            SaveResult.Duplicate -> mutableState.value = mutableState.value.copy(loading = false, error = "An entry already exists for this session.")
+            SaveResult.Duplicate -> {
+                mutableState.value = mutableState.value.copy(loading = false)
+                duplicate()
+            }
             is SaveResult.Error -> mutableState.value = mutableState.value.copy(loading = false, error = result.message)
         }
     }

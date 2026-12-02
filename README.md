@@ -1,19 +1,21 @@
 # SwimTrack Mobile
 
-The app uses the current SwimTrack API at `https://gw-swimtrack.vercel.app/`. Sign in with an existing SwimTrack username and password. The live API currently supports bootstrap, schedule, logs, and dashboard; coach directory, profile editing, exercise editing, lifts, and reaction endpoints from the later patches are not deployed there yet.
+Native Android API 33+ companion for the SwimTrack athlete and coach experiences. Athletes receive Home, Track Lift, Trends, History, Profile, and Reaction Training; coaches and admins receive Overview, Athletes, Entries, Schedule, and Exercises.
 
-Set `SWIMTRACK_API_BASE_URL=https://gw-swimtrack.vercel.app/` in ignored `local.properties` before building.
+Copy the Firebase Android configuration to ignored `app/google-services.json` and set `SWIMTRACK_API_BASE_URL` in ignored `local.properties`. Authentication uses invited Firebase email accounts; Firebase stores identity while SwimTrack data remains in Supabase.
 
 ## Athlete and coach demo apps
 
-Run `scripts/launch-demo-pair.sh` to build, install, and launch two separate apps on `Medium_Phone`. The script starts the emulator if needed. Both apps use the current REST API on `https://gw-swimtrack-dev-demo.vercel.app/`; they keep separate sign-in sessions. The coach app is left in the foreground, and Android Recents switches between them.
+Run `scripts/launch-demo-pair.sh` to build and launch the same debug APK on two `Medium_Phone` emulator instances. The first stays a portrait athlete phone; the second is configured as a landscape coach tablet. Separate devices keep their Firebase sessions independent.
 
-The script copies only the authorized `alessandro.borsato` and `coach.admin` entries from `~/random/swIA-dev-demo/credentials-swimtrack-dev-demo.json` into ignored `demo-login-credentials.txt` with mode `0600`. Open that file locally for the two usernames and passwords. Set `SWIMTRACK_DEMO_CREDENTIALS_SOURCE` if the source file lives elsewhere.
+Create ignored `demo-login-credentials.txt` with mode `0600` before launching. Set `SWIMTRACK_RESET_APP_DATA=1` only when a fresh pair of app sessions is required.
+
+See `docs/configuration.md`, `docs/demo-script.md`, `docs/demo-coverage.md`, and `docs/physical-device-checklist.md` for configuration, verification, and demonstration guidance.
 
 From the project root, run:
 
 ```bash
-./gradlew app:installDebug
+./gradlew :app:installDebug
 ~/Android/Sdk/platform-tools/adb shell am start \
   -n com.aborsato.swimtrack/.MainActivity
 ```

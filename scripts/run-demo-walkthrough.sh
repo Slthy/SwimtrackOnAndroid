@@ -19,6 +19,8 @@ dump_xml() {
 }
 
 tap_text() {
+  python3 "$root_dir/scripts/demo-ui.py" "$1" "$2"
+  return
   local serial="$1" raw="$2" attempts="${3:-6}" target xml node
   target="$(xml_escape "$raw")"
   for _ in $(seq 1 "$attempts"); do
@@ -82,30 +84,29 @@ run_reaction_round() {
 }
 
 # Authentication and role routing.
+for serial in "$athlete" "$coach"; do
+  "$adb_bin" -s "$serial" shell am start -W -n "$package_name/.MainActivity" >/dev/null
+done
 sleep 4
 tap_text "$athlete" "Create an account"
-sleep 3
-enter_text "$athlete" "Email" "athlete.demo1@example.com"
-enter_text "$athlete" "Password" "Mismatch1!"
-enter_text "$athlete" "Confirm password" "Mismatch2!"
-"$adb_bin" -s "$athlete" shell input keyevent 4
-tap_text "$athlete" "Sign up"
-sleep 4
+sleep 5
 tap_text "$athlete" "Back to login"
 sleep 2
-enter_text "$athlete" "Email" "athlete.demo1@example.com"
+enter_text "$athlete" "Email" 'athlete.demo@example.com'
 enter_text "$athlete" "Password" "$password"
 "$adb_bin" -s "$athlete" shell input keyevent 4
+sleep 1
 tap_text "$athlete" "Sign in"
 
-enter_text "$coach" "Email" "coach.demo1@example.com"
+enter_text "$coach" "Email" 'coach.demo@example.com'
 enter_text "$coach" "Password" "$password"
 "$adb_bin" -s "$coach" shell input keyevent 4
+sleep 1
 tap_text "$coach" "Sign in"
 sleep 10
 
-# Daily wellness on Monday November 30.
-"$adb_bin" -s "$athlete" shell input tap 135 820
+# Select Tuesday December 1 explicitly in the visible week rail.
+tap_text "$athlete" "TUE"
 sleep 3
 tap_text "$athlete" "Daily wellness"
 sleep 3
@@ -113,19 +114,35 @@ enter_text "$athlete" "Sleep hours" "7.5"
 enter_text "$athlete" "Resting heart rate" "52"
 "$adb_bin" -s "$athlete" shell input keyevent 4
 tap_text "$athlete" "Save"
+sleep 2
+if dump_xml "$athlete" | rg -q 'text="Replace existing entry\?"'; then
+  tap_text "$athlete" "Replace"
+elif dump_xml "$athlete" | rg -q 'text="Save"'; then
+  tap_text "$athlete" "Save"
+  sleep 3
+  if dump_xml "$athlete" | rg -q 'text="Replace existing entry\?"'; then
+    tap_text "$athlete" "Replace"
+  fi
+fi
 sleep 8
 refresh_app "$coach"
 tap_text "$coach" "Entries"
 sleep 7
 
-# Swim test submission with stroke-specific fields.
-"$adb_bin" -s "$athlete" shell input tap 350 1350
+# Submit the scheduled Tuesday swim.
+tap_text "$athlete" "Tuesday AM Swim"
 sleep 3
-enter_text "$athlete" "25-yard time" "12.40"
-enter_text "$athlete" "Stroke count" "18"
-enter_text "$athlete" "Kick count" "12"
-"$adb_bin" -s "$athlete" shell input keyevent 4
+if dump_xml "$athlete" | rg -q 'text="25-yard time"'; then
+  enter_text "$athlete" "25-yard time" "12.40"
+  enter_text "$athlete" "Stroke count" "18"
+  enter_text "$athlete" "Kick count" "12"
+  "$adb_bin" -s "$athlete" shell input keyevent 4
+fi
 tap_text "$athlete" "Save"
+sleep 3
+if dump_xml "$athlete" | rg -q 'text="Replace existing entry\?"'; then
+  tap_text "$athlete" "Replace"
+fi
 sleep 8
 refresh_app "$coach"
 tap_text "$coach" "Entries"

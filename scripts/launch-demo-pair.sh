@@ -48,13 +48,15 @@ start_emulator "$coach_device"
 wait_for_boot "$athlete_device"
 wait_for_boot "$coach_device"
 
-# Athlete stays phone-sized and portrait. Coach uses a tablet-sized landscape display.
+
+# Athlete stays phone-sized and portrait. Coach uses a readable tablet-sized
+# landscape display; the previous 160 dpi setting made the coach UI too small.
 "$adb_bin" -s "$athlete_device" shell wm size reset
 "$adb_bin" -s "$athlete_device" shell wm density reset
 "$adb_bin" -s "$athlete_device" shell settings put system accelerometer_rotation 0
 "$adb_bin" -s "$athlete_device" shell settings put system user_rotation 0
-"$adb_bin" -s "$coach_device" shell wm size 1600x1000
-"$adb_bin" -s "$coach_device" shell wm density 160
+"$adb_bin" -s "$coach_device" shell wm size 1280x800
+"$adb_bin" -s "$coach_device" shell wm density 240
 "$adb_bin" -s "$coach_device" shell settings put system accelerometer_rotation 0
 "$adb_bin" -s "$coach_device" shell settings put system user_rotation 0
 
